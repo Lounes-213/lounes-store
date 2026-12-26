@@ -43,11 +43,12 @@ final List<StoreAppEntry> kSeedApps = [
     name: 'E.LIB',
     owner: 'Lounes-213',
     repo: 'elib-releases',
-    packageName: 'com.bulbul.bulbul',
+    packageName: 'com.aistudio.libris.qxvkmb',
     category: 'BOOKS',
     description:
-        'Open World Library — fast offline-ready digital ebook reader with Arabic, French, and English classics, progress tracking, and seasonal themes.',
+        'Open-world offline digital library with global public-domain book search, offline reading, 4 languages (AR/FR/EN/ES), dark mode, and reading reminders.',
     localIconAsset: 'assets/images/elib_icon.jpg',
+    localBannerAsset: 'assets/images/elib_banner.jpg',
     accentHex: '#1D4ED8',
   ),
 ];
