@@ -50,6 +50,7 @@ class StoreStrings {
   String get whatsNew => _p('What’s new', 'Nouveautés', 'ما الجديد');
 
   // Buttons & actions
+  String get download => _p('Download', 'Télécharger', 'تحميل');
   String get install => _p('Install', 'Installer', 'تثبيت');
   String get update => _p('Update', 'Mettre à jour', 'تحديث');
   String get open => _p('Open', 'Ouvrir', 'فتح');
@@ -75,7 +76,7 @@ class StoreStrings {
   String get version => _p('Version', 'Version', 'الإصدار');
   String get installed => _p('Installed', 'Installée', 'مثبّت');
   String get updateAvailable => _p('Update available', 'MAJ disponible', 'تحديث متاح');
-  String get containsNoAds => _p('No ads · Direct GitHub APK', 'Sans pub · APK GitHub direct', 'بدون إعلانات · APK مباشر');
+  String get containsNoAds => _p('No ads · Fast & free', 'Sans pub · Rapide et gratuit', 'بدون إعلانات · سريع ومجاني');
 
   // Dialogs
   String get permissionNeededTitle => _p(

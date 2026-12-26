@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/store_strings.dart';
 import '../../../core/theme/store_theme.dart';
+import '../../../core/utils/fuzzy_search.dart';
 import '../../../core/utils/version_compare.dart';
 import '../../../core/widgets/neo_widgets.dart';
 import '../domain/store_app.dart';
@@ -29,14 +30,24 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
     final downloads = ref.watch(downloadsProvider);
     final isWide = MediaQuery.sizeOf(context).width >= 820;
 
-    final q = _query.trim().toLowerCase();
-    final filtered = apps.where((a) {
-      if (_category != 'ALL' && a.category != _category) return false;
-      if (q.isEmpty) return true;
-      return a.name.toLowerCase().contains(q) ||
-          a.description.toLowerCase().contains(q) ||
-          a.category.toLowerCase().contains(q);
-    }).toList();
+    final q = _query.trim();
+    final scored = <(StoreAppEntry, int)>[];
+    for (final a in apps) {
+      if (_category != 'ALL' && a.category != _category) continue;
+      if (q.isEmpty) {
+        scored.add((a, 1));
+      } else {
+        final s = FuzzySearch.score(
+          query: q,
+          name: a.name,
+          category: a.category,
+          description: a.description,
+        );
+        if (s > 0) scored.add((a, s));
+      }
+    }
+    scored.sort((x, y) => y.$2.compareTo(x.$2));
+    final filtered = scored.map((e) => e.$1).toList(growable: false);
     final outdated = apps.where((a) => a.hasUpdate).toList();
     final checking = apps.any((a) => a.isChecking);
 
@@ -689,11 +700,11 @@ class _PlayFeatureCard extends StatelessWidget {
     final hasApk = latest?.hasApk ?? false;
     final label = dl != null && dl!.status == 'downloading'
         ? '${(dl!.progress * 100).round()}%'
-        : app.hasUpdate
-            ? strings.update
-            : app.isInstalled
-                ? strings.open
-                : (hasApk ? strings.install : strings.comingSoon);
+        : app.isInstalled && !app.hasUpdate
+            ? strings.open
+            : app.isLatestApkDownloaded
+                ? strings.install
+                : (hasApk ? strings.download : strings.comingSoon);
 
     return GestureDetector(
       onTap: onTap,
@@ -803,17 +814,19 @@ class _PlayAppRow extends StatelessWidget {
     final hasApk = latest?.hasApk ?? false;
     final label = dl != null && dl!.status == 'downloading'
         ? '${(dl!.progress * 100).round()}%'
-        : app.hasUpdate
-            ? strings.update
-            : app.isInstalled
-                ? strings.open
-                : (hasApk ? strings.install : strings.comingSoon);
+        : app.isInstalled && !app.hasUpdate
+            ? strings.open
+            : app.isLatestApkDownloaded
+                ? strings.install
+                : (hasApk ? strings.download : strings.comingSoon);
 
     final subParts = <String>[
       app.category,
       if (latest != null) latest.tagName,
       if (latest != null && latest.apkSize > 0)
         VersionCompare.formatBytes(latest.apkSize),
+      if (app.totalDownloads > 0)
+        '${VersionCompare.formatCount(app.totalDownloads)} ↓',
     ];
 
     return InkWell(

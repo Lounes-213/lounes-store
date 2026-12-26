@@ -192,9 +192,17 @@ class StoreAppsNotifier extends Notifier<List<StoreAppEntry>> {
             app.packageName.isNotEmpty ? installedMap[app.packageName] : null;
         try {
           final releases = await gh.fetchReleases(app.owner, app.repo);
+          final latestApk = releases
+              .where((r) => r.hasApk)
+              .map((r) => r.apkName ?? '${app.name}-${r.tagName}.apk')
+              .firstOrNull;
+          final cached = latestApk != null
+              ? await installer.isApkDownloaded(latestApk)
+              : false;
           return app.copyWith(
             installedVersion: instVer,
             clearInstalled: instVer == null,
+            isLatestApkDownloaded: cached,
             releases: releases,
             isChecking: false,
             clearError: true,
@@ -212,6 +220,14 @@ class StoreAppsNotifier extends Notifier<List<StoreAppEntry>> {
     state = updated;
   }
 
+  Future<void> markApkDownloaded(String appId, bool downloaded) async {
+    state = state
+        .map((a) => a.id == appId
+            ? a.copyWith(isLatestApkDownloaded: downloaded)
+            : a)
+        .toList(growable: false);
+  }
+
   Future<void> refreshInstalledVersionsOnly() async {
     final installer = ref.read(installerServiceProvider);
     final pkgs = state
@@ -219,16 +235,26 @@ class StoreAppsNotifier extends Notifier<List<StoreAppEntry>> {
         .where((p) => p.trim().isNotEmpty)
         .toList(growable: false);
     final installedMap = await installer.getInstalledVersionsBatch(pkgs);
-    state = state
-        .map((app) {
-          if (app.packageName.isEmpty) return app;
-          final instVer = installedMap[app.packageName];
-          return app.copyWith(
-            installedVersion: instVer,
-            clearInstalled: instVer == null,
-          );
-        })
-        .toList(growable: false);
+    final next = <StoreAppEntry>[];
+    for (final app in state) {
+      final instVer =
+          app.packageName.isNotEmpty ? installedMap[app.packageName] : null;
+      final latestApk = app.latestRelease?.hasApk == true
+          ? (app.latestRelease!.apkName ??
+              '${app.name}-${app.latestRelease!.tagName}.apk')
+          : null;
+      final cached = latestApk != null
+          ? await installer.isApkDownloaded(latestApk)
+          : false;
+      next.add(
+        app.copyWith(
+          installedVersion: instVer,
+          clearInstalled: instVer == null,
+          isLatestApkDownloaded: cached,
+        ),
+      );
+    }
+    state = next;
   }
 
   Future<void> addApp({
@@ -343,8 +369,13 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadTaskState>> {
     _sub = installer.progressStream.listen((event) {
       final (appId, task) = event;
       state = {...state, appId: task};
-      if (task.status == 'ready' || task.status == 'error') {
-        Future<void>.delayed(const Duration(seconds: 2), () {
+      if (task.status == 'downloaded' || task.status == 'ready') {
+        ref.read(storeAppsProvider.notifier).markApkDownloaded(appId, true);
+      }
+      if (task.status == 'downloaded' ||
+          task.status == 'ready' ||
+          task.status == 'error') {
+        Future<void>.delayed(const Duration(milliseconds: 900), () {
           final next = {...state}..remove(appId);
           state = next;
         });

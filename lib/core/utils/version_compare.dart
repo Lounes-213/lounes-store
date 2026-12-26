@@ -35,4 +35,16 @@ class VersionCompare {
     if (mb >= 1) return '${mb.toStringAsFixed(1)} MB';
     return '${(bytes / 1024).toStringAsFixed(0)} KB';
   }
+
+  /// Formats download counts cleanly (`4`, `1.2K`, `3.4M`).
+  static String formatCount(int count) {
+    if (count < 0) return '0';
+    if (count >= 1000000) {
+      return '${(count / 1000000).toStringAsFixed(1)}M';
+    }
+    if (count >= 1000) {
+      return '${(count / 1000).toStringAsFixed(1)}K';
+    }
+    return '$count';
+  }
 }

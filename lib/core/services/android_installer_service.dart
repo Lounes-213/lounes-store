@@ -59,6 +59,50 @@ class AndroidInstallerService {
     } catch (_) {}
   }
 
+  Future<bool> isApkDownloaded(String fileName) async {
+    if (!isAndroidNative || fileName.isEmpty) return false;
+    try {
+      return await _method.invokeMethod<bool>('isApkDownloaded', {
+            'fileName': fileName,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> downloadOnly({
+    required String appId,
+    required String url,
+    required String fileName,
+  }) async {
+    if (!isAndroidNative) {
+      return openExternalUrl(url);
+    }
+    try {
+      return await _method.invokeMethod<bool>('downloadOnly', {
+            'appId': appId,
+            'url': url,
+            'fileName': fileName,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> installCachedApk(String fileName) async {
+    if (!isAndroidNative || fileName.isEmpty) return false;
+    try {
+      return await _method.invokeMethod<bool>('installCachedApk', {
+            'fileName': fileName,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> downloadAndInstall({
     required String appId,
     required String url,

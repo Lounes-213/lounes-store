@@ -26,6 +26,11 @@ Future<void> triggerAppAction({
     final p = StorePalette.of(context);
     // Start direct download automatically in the background
     installer.openExternalUrl(kDirectStoreApkUrl);
+    // Refresh live download counts shortly after
+    Future<void>.delayed(
+      const Duration(seconds: 4),
+      () => ref.read(storeAppsProvider.notifier).refreshAll(),
+    );
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
@@ -90,52 +95,74 @@ Future<void> triggerAppAction({
     return;
   }
 
+  final fileName = release.apkName ?? '${app.name}-${release.tagName}.apk';
+
+  // STATE 2 -> INSTALL: If APK is already downloaded in cache, install immediately with ZERO re-download!
   if (installer.isAndroidNative) {
-    final canInstall = await installer.canInstallPackages();
-    if (!canInstall) {
-      if (!context.mounted) return;
-      final p = StorePalette.of(context);
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: p.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(strings.permissionNeededTitle),
-          content: Text(strings.permissionNeededBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(strings.cancel),
+    final alreadyDownloaded =
+        app.isLatestApkDownloaded || await installer.isApkDownloaded(fileName);
+    if (alreadyDownloaded) {
+      final canInstall = await installer.canInstallPackages();
+      if (!canInstall) {
+        if (!context.mounted) return;
+        final p = StorePalette.of(context);
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: p.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: p.accent,
-                foregroundColor: p.accentInk,
+            title: Text(strings.permissionNeededTitle),
+            content: Text(strings.permissionNeededBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(strings.cancel),
               ),
-              onPressed: () {
-                Navigator.pop(ctx);
-                installer.openInstallPermissionSettings();
-              },
-              child: Text(strings.openSettings),
-            ),
-          ],
-        ),
-      );
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.accent,
+                  foregroundColor: p.accentInk,
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  installer.openInstallPermissionSettings();
+                },
+                child: Text(strings.openSettings),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+      await installer.installCachedApk(fileName);
       return;
     }
   }
 
-  final fileName = release.apkName ?? '${app.name}-${release.tagName}.apk';
-  final ok = await installer.downloadAndInstall(
+  // STATE 1 -> DOWNLOAD: Stream APK to cache so the button flips to `Install` (never re-downloads!).
+  final ok = await installer.downloadOnly(
     appId: app.id,
     url: release.apkUrl!,
     fileName: fileName,
   );
-  if (!ok && context.mounted) {
+  if (ok) {
+    await ref.read(storeAppsProvider.notifier).markApkDownloaded(app.id, true);
+    // Refresh live download count from GitHub API
+    Future<void>.delayed(
+      const Duration(seconds: 2),
+      () => ref.read(storeAppsProvider.notifier).refreshAll(),
+    );
+    // Automatically prompt native Android installer right after finishing download
+    if (installer.isAndroidNative && await installer.canInstallPackages()) {
+      await installer.installCachedApk(fileName);
+    }
+  } else if (context.mounted) {
     await Clipboard.setData(ClipboardData(text: release.apkUrl!));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Link copied: ${release.apkUrl}')),
+      SnackBar(content: Text('Download failed')),
     );
   }
 }
@@ -159,11 +186,11 @@ class AppDetailScreen extends ConsumerWidget {
 
     final ctaLabel = dl != null && dl.status == 'downloading'
         ? '${strings.downloading} ${(dl.progress * 100).round()}%'
-        : app.hasUpdate
-            ? '${strings.update} (${latest?.tagName ?? ""})'
-            : app.isInstalled
-                ? strings.open
-                : (hasApk ? strings.install : strings.comingSoon);
+        : app.isInstalled && !app.hasUpdate
+            ? strings.open
+            : app.isLatestApkDownloaded
+                ? strings.install
+                : (hasApk ? strings.download : strings.comingSoon);
 
     return Scaffold(
       backgroundColor: p.bg,
@@ -262,7 +289,7 @@ class AppDetailScreen extends ConsumerWidget {
                     ),
                     _vDiv(p),
                     _StatItem(
-                      value: '${app.totalDownloads}',
+                      value: VersionCompare.formatCount(app.totalDownloads),
                       label: strings.downloads,
                     ),
                   ],

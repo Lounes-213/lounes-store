@@ -40,6 +40,7 @@ class StoreAppEntry {
     this.remoteIconUrl,
     this.accentHex = '#01875F',
     this.installedVersion,
+    this.isLatestApkDownloaded = false,
     this.releases = const [],
     this.isChecking = false,
     this.errorMessage,
@@ -57,6 +58,7 @@ class StoreAppEntry {
   final String? remoteIconUrl;
   final String accentHex;
   final String? installedVersion;
+  final bool isLatestApkDownloaded;
   final List<StoreRelease> releases;
   final bool isChecking;
   final String? errorMessage;
@@ -93,6 +95,7 @@ class StoreAppEntry {
     String? accentHex,
     String? installedVersion,
     bool clearInstalled = false,
+    bool? isLatestApkDownloaded,
     List<StoreRelease>? releases,
     bool? isChecking,
     String? errorMessage,
@@ -112,6 +115,8 @@ class StoreAppEntry {
       accentHex: accentHex ?? this.accentHex,
       installedVersion:
           clearInstalled ? null : (installedVersion ?? this.installedVersion),
+      isLatestApkDownloaded:
+          isLatestApkDownloaded ?? this.isLatestApkDownloaded,
       releases: releases ?? this.releases,
       isChecking: isChecking ?? this.isChecking,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),

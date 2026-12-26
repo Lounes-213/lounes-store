@@ -15,7 +15,7 @@ class GithubStoreService {
     final uri = Uri.https(
       'api.github.com',
       '/repos/$owner/$repo/releases',
-      {'per_page': '15'},
+      {'per_page': '100'},
     );
     final res = await http
         .get(uri, headers: _headers)
@@ -41,9 +41,9 @@ class GithubStoreService {
       for (final a in assets) {
         if (a is! Map<String, dynamic>) continue;
         final n = (a['name'] ?? '').toString();
-        totalDl += (a['download_count'] as num?)?.toInt() ?? 0;
-        if (apkAsset == null && n.toLowerCase().endsWith('.apk')) {
-          apkAsset = a;
+        if (n.toLowerCase().endsWith('.apk')) {
+          totalDl += (a['download_count'] as num?)?.toInt() ?? 0;
+          apkAsset ??= a;
         }
       }
       out.add(

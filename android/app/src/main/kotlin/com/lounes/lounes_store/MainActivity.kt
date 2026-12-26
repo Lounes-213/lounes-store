@@ -93,6 +93,45 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(true)
                     }
+                    "isApkDownloaded" -> {
+                        val fileName = call.argument<String>("fileName") ?: ""
+                        val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        val file = File(File(cacheDir, "apks"), safeName)
+                        result.success(file.exists() && file.length() > 1024L)
+                    }
+                    "installCachedApk" -> {
+                        val fileName = call.argument<String>("fileName") ?: ""
+                        val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        val file = File(File(cacheDir, "apks"), safeName)
+                        if (file.exists() && file.length() > 1024L) {
+                            result.success(launchApkInstaller(file))
+                        } else {
+                            result.success(false)
+                        }
+                    }
+                    "downloadOnly" -> {
+                        val urlStr = call.argument<String>("url") ?: ""
+                        val fileName = call.argument<String>("fileName") ?: "app.apk"
+                        val appId = call.argument<String>("appId") ?: fileName
+                        if (urlStr.isBlank()) {
+                            result.error("BAD_URL", "Download URL is empty", null)
+                            return@setMethodCallHandler
+                        }
+                        thread {
+                            try {
+                                val file = downloadApkWithRedirects(urlStr, fileName, appId)
+                                mainHandler.post {
+                                    emitProgress(appId, 1.0, file.length(), file.length(), "downloaded")
+                                    result.success(true)
+                                }
+                            } catch (e: Exception) {
+                                mainHandler.post {
+                                    emitProgress(appId, 0.0, 0L, 0L, "error")
+                                    result.error("DOWNLOAD_ERR", e.message ?: "Download failed", null)
+                                }
+                            }
+                        }
+                    }
                     "downloadAndInstall" -> {
                         val urlStr = call.argument<String>("url") ?: ""
                         val fileName = call.argument<String>("fileName") ?: "app.apk"
