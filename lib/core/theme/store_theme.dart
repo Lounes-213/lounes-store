@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Google Play Store Material 3 inspired palette (Light & Dark).
 class StorePalette extends ThemeExtension<StorePalette> {
   const StorePalette({
     required this.isDark,
     required this.bg,
     required this.surface,
     required this.surfaceAlt,
+    required this.searchBg,
     required this.ink,
     required this.inkMuted,
-    required this.border,
-    required this.shadow,
+    required this.divider,
     required this.accent,
+    required this.accentSoft,
     required this.accentInk,
-    required this.green,
-    required this.greenInk,
-    required this.yellow,
-    required this.yellowInk,
+    required this.blue,
     required this.danger,
   });
 
@@ -24,52 +23,46 @@ class StorePalette extends ThemeExtension<StorePalette> {
   final Color bg;
   final Color surface;
   final Color surfaceAlt;
+  final Color searchBg;
   final Color ink;
   final Color inkMuted;
-  final Color border;
-  final Color shadow;
-  final Color accent;
+  final Color divider;
+  final Color accent; // Google Play Emerald Green #01875F
+  final Color accentSoft;
   final Color accentInk;
-  final Color green;
-  final Color greenInk;
-  final Color yellow;
-  final Color yellowInk;
+  final Color blue;
   final Color danger;
 
   static const light = StorePalette(
     isDark: false,
-    bg: Color(0xFFF6F7FB),
+    bg: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFECEFF7),
-    ink: Color(0xFF0A0E17),
-    inkMuted: Color(0xFF545F73),
-    border: Color(0xFF0A0E17),
-    shadow: Color(0xFF0A0E17),
-    accent: Color(0xFF2553F5),
+    surfaceAlt: Color(0xFFF1F3F4),
+    searchBg: Color(0xFFF0F4F9),
+    ink: Color(0xFF202124),
+    inkMuted: Color(0xFF5F6368),
+    divider: Color(0xFFE8EAED),
+    accent: Color(0xFF01875F),
+    accentSoft: Color(0xFFE6F4EA),
     accentInk: Color(0xFFFFFFFF),
-    green: Color(0xFF15B067),
-    greenInk: Color(0xFF031F11),
-    yellow: Color(0xFFFFD81A),
-    yellowInk: Color(0xFF0A0E17),
-    danger: Color(0xFFE5383B),
+    blue: Color(0xFF0B57D0),
+    danger: Color(0xFFD93025),
   );
 
   static const dark = StorePalette(
     isDark: true,
-    bg: Color(0xFF0B0F1A),
-    surface: Color(0xFF131A2C),
-    surfaceAlt: Color(0xFF1C263E),
-    ink: Color(0xFFF4F6FB),
-    inkMuted: Color(0xFF93A1BD),
-    border: Color(0xFF394B72),
-    shadow: Color(0xFF020409),
-    accent: Color(0xFF4F7CFF),
-    accentInk: Color(0xFFFFFFFF),
-    green: Color(0xFF27C97E),
-    greenInk: Color(0xFF042113),
-    yellow: Color(0xFFF7BC1E),
-    yellowInk: Color(0xFF0A0E17),
-    danger: Color(0xFFFF5A5F),
+    bg: Color(0xFF131314),
+    surface: Color(0xFF1E1F20),
+    surfaceAlt: Color(0xFF282A2C),
+    searchBg: Color(0xFF282A2C),
+    ink: Color(0xFFE3E3E3),
+    inkMuted: Color(0xFF9AA0A6),
+    divider: Color(0xFF333537),
+    accent: Color(0xFF34A853),
+    accentSoft: Color(0xFF173623),
+    accentInk: Color(0xFF041F0E),
+    blue: Color(0xFFA8C7FA),
+    danger: Color(0xFFF28B82),
   );
 
   static StorePalette of(BuildContext context) =>
@@ -93,7 +86,7 @@ class StoreTheme {
               fontWeight: weight,
               color: color ?? p.ink,
             )
-          : GoogleFonts.spaceGrotesk(
+          : GoogleFonts.inter(
               fontSize: size,
               fontWeight: weight,
               color: color ?? p.ink,
@@ -107,16 +100,18 @@ class StoreTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: p.accent,
         brightness: dark ? Brightness.dark : Brightness.light,
+        surface: p.surface,
       ),
+      dividerColor: p.divider,
       extensions: [p],
       textTheme: TextTheme(
-        displayLarge: base(28, FontWeight.w800),
-        headlineMedium: base(21, FontWeight.w800),
-        titleLarge: base(17, FontWeight.w700),
-        titleMedium: base(14.5, FontWeight.w700),
-        bodyMedium: base(13, FontWeight.w500, color: p.inkMuted),
-        labelLarge: base(12.5, FontWeight.w800),
-        labelSmall: base(10.5, FontWeight.w700),
+        displayLarge: base(24, FontWeight.w700),
+        headlineMedium: base(20, FontWeight.w600),
+        titleLarge: base(17, FontWeight.w600),
+        titleMedium: base(14.5, FontWeight.w500),
+        bodyMedium: base(13.5, FontWeight.w400, color: p.inkMuted),
+        labelLarge: base(13.5, FontWeight.w600),
+        labelSmall: base(11.5, FontWeight.w500, color: p.inkMuted),
       ),
     );
   }

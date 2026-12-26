@@ -56,7 +56,7 @@ class _LounesStoreAppState extends ConsumerState<LounesStoreApp>
     );
 
     return MaterialApp(
-      title: 'Lounes Store',
+      title: 'Lns .dev Store',
       debugShowCheckedModeBanner: false,
       theme: theme,
       locale: settings.language.locale,

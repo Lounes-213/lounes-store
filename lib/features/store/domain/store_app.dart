@@ -36,8 +36,9 @@ class StoreAppEntry {
     required this.category,
     required this.description,
     this.localIconAsset,
+    this.localBannerAsset,
     this.remoteIconUrl,
-    this.accentHex = '#2553F5',
+    this.accentHex = '#01875F',
     this.installedVersion,
     this.releases = const [],
     this.isChecking = false,
@@ -52,6 +53,7 @@ class StoreAppEntry {
   final String category;
   final String description;
   final String? localIconAsset;
+  final String? localBannerAsset;
   final String? remoteIconUrl;
   final String accentHex;
   final String? installedVersion;
@@ -86,6 +88,7 @@ class StoreAppEntry {
     String? category,
     String? description,
     String? localIconAsset,
+    String? localBannerAsset,
     String? remoteIconUrl,
     String? accentHex,
     String? installedVersion,
@@ -104,6 +107,7 @@ class StoreAppEntry {
       category: category ?? this.category,
       description: description ?? this.description,
       localIconAsset: localIconAsset ?? this.localIconAsset,
+      localBannerAsset: localBannerAsset ?? this.localBannerAsset,
       remoteIconUrl: remoteIconUrl ?? this.remoteIconUrl,
       accentHex: accentHex ?? this.accentHex,
       installedVersion:
@@ -123,6 +127,7 @@ class StoreAppEntry {
         'category': category,
         'description': description,
         if (localIconAsset != null) 'localIconAsset': localIconAsset,
+        if (localBannerAsset != null) 'localBannerAsset': localBannerAsset,
         if (remoteIconUrl != null) 'remoteIconUrl': remoteIconUrl,
         'accentHex': accentHex,
       };
@@ -139,6 +144,7 @@ class StoreAppEntry {
       category: (json['category'] ?? 'APPS').toString().toUpperCase(),
       description: (json['description'] ?? '').toString(),
       localIconAsset: json['localIconAsset']?.toString(),
+      localBannerAsset: json['localBannerAsset']?.toString(),
       remoteIconUrl: json['remoteIconUrl']?.toString(),
       accentHex: (json['accentHex'] ?? '#2553F5').toString(),
     );

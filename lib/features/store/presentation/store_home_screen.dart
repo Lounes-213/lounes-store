@@ -9,6 +9,7 @@ import '../domain/store_app.dart';
 import 'app_detail_screen.dart';
 import 'store_providers.dart';
 
+/// Google Play Store inspired single-surface home (NO bottom nav bar, NO updates tab).
 class StoreHomeScreen extends ConsumerStatefulWidget {
   const StoreHomeScreen({super.key});
 
@@ -17,761 +18,686 @@ class StoreHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
-  int _tab = 0;
   String _query = '';
   String _category = 'ALL';
-  bool _scanning = false;
 
   @override
   Widget build(BuildContext context) {
     final p = StorePalette.of(context);
     final strings = ref.watch(storeStringsProvider);
     final apps = ref.watch(storeAppsProvider);
-    final updatesCount = apps.where((a) => a.hasUpdate).length;
-    final isWide = MediaQuery.sizeOf(context).width >= 860;
+    final downloads = ref.watch(downloadsProvider);
+    final isWide = MediaQuery.sizeOf(context).width >= 820;
 
-    final body = switch (_tab) {
-      0 => _buildStoreTab(context, apps, p, strings, isWide: isWide),
-      1 => _buildUpdatesTab(context, apps, p, strings, isWide: isWide),
-      2 => _buildMyAppsTab(context, apps, p, strings, isWide: isWide),
-      _ => _buildSettingsTab(context, p, strings),
-    };
-
-    if (isWide) {
-      return Scaffold(
-        backgroundColor: p.bg,
-        body: Row(
-          children: [
-            // Desktop / Tablet Web Sidebar
-            Container(
-              width: 248,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: p.surface,
-                border: Border(
-                  right: BorderSide(color: p.border, width: 2.2),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: p.accent,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: p.border, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: p.shadow,
-                              offset: const Offset(2.5, 2.5),
-                              blurRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.storefront_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'LOUNES\nSTORE',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
-                              ?.copyWith(height: 1.05, fontSize: 14),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  NeoTag(
-                    label: strings.liveBadge,
-                    color: p.green,
-                    textColor: p.greenInk,
-                    fontSize: 9,
-                  ),
-                  const SizedBox(height: 22),
-                  _SidebarNavTile(
-                    icon: Icons.storefront_rounded,
-                    label: strings.tabStore,
-                    selected: _tab == 0,
-                    onTap: () => _setTab(0),
-                  ),
-                  const SizedBox(height: 8),
-                  _SidebarNavTile(
-                    icon: Icons.system_update_rounded,
-                    label: strings.tabUpdates,
-                    selected: _tab == 1,
-                    badgeCount: updatesCount,
-                    onTap: () => _setTab(1),
-                  ),
-                  const SizedBox(height: 8),
-                  _SidebarNavTile(
-                    icon: Icons.apps_rounded,
-                    label: strings.tabMyApps,
-                    selected: _tab == 2,
-                    onTap: () => _setTab(2),
-                  ),
-                  const SizedBox(height: 8),
-                  _SidebarNavTile(
-                    icon: Icons.tune_rounded,
-                    label: strings.tabSettings,
-                    selected: _tab == 3,
-                    onTap: () => _setTab(3),
-                  ),
-                  const Spacer(),
-                  NeoBtn(
-                    label: 'STORE APK',
-                    icon: Icons.android_rounded,
-                    color: p.yellow,
-                    textColor: p.yellowInk,
-                    height: 42,
-                    onTap: () => ref
-                        .read(installerServiceProvider)
-                        .openExternalUrl(
-                          'https://github.com/Lounes-213/lounes-store/releases/latest',
-                        ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120),
-                  child: body,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: SafeArea(child: body),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-          child: NeoCard(
-            padding: const EdgeInsets.all(5),
-            radius: 12,
-            shadowOffset: const Offset(3, 3),
-            child: Row(
-              children: [
-                _NavTile(
-                  icon: Icons.storefront_rounded,
-                  label: strings.tabStore,
-                  selected: _tab == 0,
-                  onTap: () => _setTab(0),
-                ),
-                _NavTile(
-                  icon: Icons.system_update_rounded,
-                  label: strings.tabUpdates,
-                  selected: _tab == 1,
-                  badgeCount: updatesCount,
-                  onTap: () => _setTab(1),
-                ),
-                _NavTile(
-                  icon: Icons.apps_rounded,
-                  label: strings.tabMyApps,
-                  selected: _tab == 2,
-                  onTap: () => _setTab(2),
-                ),
-                _NavTile(
-                  icon: Icons.tune_rounded,
-                  label: strings.tabSettings,
-                  selected: _tab == 3,
-                  onTap: () => _setTab(3),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _setTab(int idx) {
-    if (_tab == idx) return;
-    HapticFeedback.lightImpact();
-    setState(() => _tab = idx);
-  }
-
-  // ==================== TAB 0: STORE ====================
-  Widget _buildStoreTab(
-    BuildContext context,
-    List<StoreAppEntry> apps,
-    StorePalette p,
-    StoreStrings strings, {
-    bool isWide = false,
-  }) {
-    final categories = <String>{'ALL', ...apps.map((a) => a.category)}.toList();
     final q = _query.trim().toLowerCase();
     final filtered = apps.where((a) {
       if (_category != 'ALL' && a.category != _category) return false;
       if (q.isEmpty) return true;
       return a.name.toLowerCase().contains(q) ||
-          a.repoSlug.toLowerCase().contains(q) ||
-          a.description.toLowerCase().contains(q);
+          a.description.toLowerCase().contains(q) ||
+          a.category.toLowerCase().contains(q);
     }).toList();
-    final featured = apps.isNotEmpty ? apps.first : null;
-    final downloads = ref.watch(downloadsProvider);
+    final outdated = apps.where((a) => a.hasUpdate).toList();
+    final checking = apps.any((a) => a.isChecking);
 
-    return RefreshIndicator(
-      onRefresh: () => ref.read(storeAppsProvider.notifier).refreshAll(),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      strings.subtitle,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: p.inkMuted,
-                          ),
-                    ),
-                    Text(
-                      strings.appTitle,
-                      style: Theme.of(context).textTheme.displayLarge,
-                    ),
-                  ],
-                ),
-              ),
-              NeoTag(
-                label: strings.liveBadge,
-                color: p.green,
-                textColor: p.greenInk,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+    final categories = [
+      ('ALL', strings.catForYou),
+      ('FITNESS', strings.catFitness),
+      ('BOOKS', strings.catBooks),
+      ('APPS', strings.catApps),
+    ];
 
-          // Featured Hero Card
-          if (featured != null && q.isEmpty && _category == 'ALL') ...[
-            GestureDetector(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AppDetailScreen(appId: featured.id),
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: RefreshIndicator(
+              color: p.accent,
+              onRefresh: () => ref.read(storeAppsProvider.notifier).refreshAll(),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-              ),
-              child: NeoCard(
-                color: p.accent,
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    AppIconBox(
-                      name: featured.name,
-                      localAsset: featured.localIconAsset,
-                      remoteUrl: featured.remoteIconUrl,
-                      accentHex: featured.accentHex,
-                      size: 68,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                slivers: [
+                  // 1. Google Play Store Pill Search Bar + Store Icon + Profile/Settings Avatar
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      child: Row(
                         children: [
-                          NeoTag(
-                            label: strings.featuredLabel,
-                            color: p.yellow,
-                            textColor: p.yellowInk,
-                            fontSize: 8.5,
+                          Expanded(
+                            child: Container(
+                              height: 48,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: p.searchBg,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.asset(
+                                      'assets/images/store_icon.jpg',
+                                      width: 28,
+                                      height: 28,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextField(
+                                      onChanged: (v) =>
+                                          setState(() => _query = v),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(fontSize: 15),
+                                      decoration: InputDecoration(
+                                        hintText: strings.searchHint,
+                                        hintStyle: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(fontSize: 15),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                      ),
+                                    ),
+                                  ),
+                                  if (checking)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      child: SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: p.accent,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      icon: Icon(
+                                        Icons.refresh_rounded,
+                                        size: 21,
+                                        color: p.inkMuted,
+                                      ),
+                                      tooltip: strings.checkUpdates,
+                                      onPressed: () {
+                                        HapticFeedback.lightImpact();
+                                        ref
+                                            .read(storeAppsProvider.notifier)
+                                            .refreshAll();
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            featured.name,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineMedium
-                                ?.copyWith(color: p.accentInk),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${featured.latestRelease?.tagName ?? 'LIVE'} · ${VersionCompare.formatBytes(featured.latestRelease?.apkSize ?? 0)}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: p.accentInk.withValues(alpha: 0.9),
+                          const SizedBox(width: 10),
+                          // Profile / Settings Avatar (holds Add App, Auto-Scan, Theme, Lang, APK)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              _openAccountMenu(context, p, strings);
+                            },
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: p.accent,
+                                  child: Text(
+                                    'L',
+                                    style: TextStyle(
+                                      color: p.accentInk,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                    ),
+                                  ),
                                 ),
+                                if (outdated.isNotEmpty)
+                                  Positioned(
+                                    top: -2,
+                                    right: -2,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: p.danger,
+                                        shape: BoxShape.circle,
+                                        border:
+                                            Border.all(color: p.bg, width: 2),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    Icon(Icons.arrow_forward_rounded, color: p.accentInk),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
+                  ),
 
-          // Search box
-          NeoCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            shadowOffset: const Offset(2.5, 2.5),
-            child: TextField(
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                icon: Icon(Icons.search_rounded, color: p.accent),
-                hintText: strings.searchHint,
-                border: InputBorder.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Category chips
-          SizedBox(
-            height: 36,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final c = categories[i];
-                final active = c == _category;
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    setState(() => _category = c);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: active ? p.yellow : p.surface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: p.border, width: 1.8),
-                    ),
-                    child: Text(
-                      c,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: active ? p.yellowInk : p.ink,
-                          ),
+                  // 2. Google Play Underline Category Tabs (no bottom nav bar!)
+                  SliverToBoxAdapter(
+                    child: Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: p.divider, width: 1),
+                        ),
+                      ),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: categories.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 24),
+                        itemBuilder: (_, i) {
+                          final (key, label) = categories[i];
+                          final active = _category == key;
+                          return InkWell(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              setState(() => _category = key);
+                            },
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Text(
+                                    label,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          fontSize: 14,
+                                          color: active ? p.accent : p.inkMuted,
+                                          fontWeight: active
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                        ),
+                                  ),
+                                ),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  height: 3,
+                                  width: active ? 46 : 0,
+                                  decoration: BoxDecoration(
+                                    color: p.accent,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(3),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 14),
 
-          if (isWide)
-            LayoutBuilder(
-              builder: (context, c) {
-                final cols = c.maxWidth >= 900 ? 2 : 1;
-                final gap = 14.0;
-                final cardW = (c.maxWidth - gap * (cols - 1)) / cols;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
-                  children: [
-                    for (final app in filtered)
-                      SizedBox(
-                        width: cardW,
-                        child: _AppRowCard(
-                          app: app,
-                          dl: downloads[app.id],
-                          strings: strings,
-                          onOpenDetail: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => AppDetailScreen(appId: app.id),
+                  // 3. Brand Editorial Hero Banner (on default view)
+                  if (q.isEmpty && _category == 'ALL')
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: SizedBox(
+                            height: isWide ? 240 : 178,
+                            width: double.infinity,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  'assets/images/store_hero.jpg',
+                                  fit: BoxFit.cover,
+                                ),
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.bottomCenter,
+                                      end: Alignment.topCenter,
+                                      colors: [
+                                        Colors.black.withValues(alpha: 0.72),
+                                        Colors.black.withValues(alpha: 0.08),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 20,
+                                  right: 20,
+                                  bottom: 18,
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              strings.appTitle,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .headlineMedium
+                                                  ?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              strings.containsNoAds,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyMedium
+                                                  ?.copyWith(
+                                                    color: Colors.white
+                                                        .withValues(alpha: 0.9),
+                                                    fontSize: 12.5,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      PlayButton(
+                                        label: strings.getStoreApk,
+                                        height: 36,
+                                        color: Colors.white,
+                                        textColor: const Color(0xFF01875F),
+                                        horizontalPadding: 14,
+                                        onTap: () => ref
+                                            .read(installerServiceProvider)
+                                            .openExternalUrl(
+                                              'https://github.com/Lounes-213/lounes-store/releases/latest',
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          onAction: () => triggerAppAction(
-                            context: context,
-                            ref: ref,
-                            app: app,
                           ),
                         ),
                       ),
+                    ),
+
+                  // 4. Inline Live Updates Strip (ONLY when an update actually exists!)
+                  if (outdated.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: p.accentSoft,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.system_update_rounded,
+                                    color: p.accent,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${strings.updatesReadyTitle} (${outdated.length})',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: p.accent,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              for (final app in outdated)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: _PlayAppRow(
+                                    app: app,
+                                    dl: downloads[app.id],
+                                    strings: strings,
+                                    onTap: () => _openDetail(context, app),
+                                    onAction: () => triggerAppAction(
+                                      context: context,
+                                      ref: ref,
+                                      app: app,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // 5. Recommended Horizontal Feature Cards (Play Store carousel)
+                  if (q.isEmpty && _category == 'ALL' && apps.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                strings.featuredTitle,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ),
+                            Icon(Icons.arrow_forward_rounded,
+                                size: 20, color: p.inkMuted),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 218,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: apps.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 14),
+                          itemBuilder: (_, i) {
+                            final app = apps[i];
+                            return _PlayFeatureCard(
+                              app: app,
+                              dl: downloads[app.id],
+                              strings: strings,
+                              onTap: () => _openDetail(context, app),
+                              onAction: () => triggerAppAction(
+                                context: context,
+                                ref: ref,
+                                app: app,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
                   ],
-                );
-              },
-            )
-          else
-            for (final app in filtered) ...[
-              _AppRowCard(
-                app: app,
-                dl: downloads[app.id],
-                strings: strings,
-                onOpenDetail: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AppDetailScreen(appId: app.id),
+
+                  // 6. Main Apps List / Grid
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+                      child: Text(
+                        strings.allAppsTitle,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
                   ),
-                ),
-                onAction: () => triggerAppAction(
-                  context: context,
-                  ref: ref,
-                  app: app,
-                ),
+
+                  if (filtered.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(36),
+                        child: Center(
+                          child: Text(
+                            strings.noResults,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (isWide)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 36),
+                      sliver: SliverGrid(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 20,
+                          mainAxisExtent: 86,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (_, i) {
+                            final app = filtered[i];
+                            return _PlayAppRow(
+                              app: app,
+                              dl: downloads[app.id],
+                              strings: strings,
+                              onTap: () => _openDetail(context, app),
+                              onAction: () => triggerAppAction(
+                                context: context,
+                                ref: ref,
+                                app: app,
+                              ),
+                            );
+                          },
+                          childCount: filtered.length,
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 36),
+                      sliver: SliverList.separated(
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => Divider(
+                          height: 18,
+                          indent: 72,
+                          color: p.divider,
+                        ),
+                        itemBuilder: (_, i) {
+                          final app = filtered[i];
+                          return _PlayAppRow(
+                            app: app,
+                            dl: downloads[app.id],
+                            strings: strings,
+                            onTap: () => _openDetail(context, app),
+                            onAction: () => triggerAppAction(
+                              context: context,
+                              ref: ref,
+                              app: app,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 12),
-            ],
-        ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  // ==================== TAB 1: UPDATES ====================
-  Widget _buildUpdatesTab(
-    BuildContext context,
-    List<StoreAppEntry> apps,
-    StorePalette p,
-    StoreStrings strings, {
-    bool isWide = false,
-  }) {
-    final outdated = apps.where((a) => a.hasUpdate).toList();
-    final downloads = ref.watch(downloadsProvider);
-    final checking = apps.any((a) => a.isChecking);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-      physics: const BouncingScrollPhysics(),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                strings.tabUpdates,
-                style: Theme.of(context).textTheme.displayLarge,
-              ),
-            ),
-            NeoBtn(
-              label: checking ? '...' : strings.checkNow,
-              icon: Icons.refresh_rounded,
-              height: 38,
-              expanded: false,
-              color: p.yellow,
-              textColor: p.yellowInk,
-              onTap: checking
-                  ? null
-                  : () => ref.read(storeAppsProvider.notifier).refreshAll(),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (outdated.isEmpty)
-          NeoCard(
-            color: p.surfaceAlt,
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                Icon(Icons.verified_rounded, size: 46, color: p.green),
-                const SizedBox(height: 10),
-                Text(
-                  strings.allUpToDateTitle,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  strings.allUpToDateBody,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ],
-            ),
-          )
-        else ...[
-          NeoBtn(
-            label: '${strings.updateAll} (${outdated.length})',
-            icon: Icons.system_update_rounded,
-            color: p.green,
-            textColor: p.greenInk,
-            height: 46,
-            onTap: () {
-              for (final a in outdated) {
-                triggerAppAction(context: context, ref: ref, app: a);
-              }
-            },
-          ),
-          const SizedBox(height: 14),
-          for (final app in outdated) ...[
-            _AppRowCard(
-              app: app,
-              dl: downloads[app.id],
-              strings: strings,
-              showVersionDiff: true,
-              onOpenDetail: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AppDetailScreen(appId: app.id),
-                ),
-              ),
-              onAction: () => triggerAppAction(
-                context: context,
-                ref: ref,
-                app: app,
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-        ],
-      ],
+  void _openDetail(BuildContext context, StoreAppEntry app) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => AppDetailScreen(appId: app.id)),
     );
   }
 
-  // ==================== TAB 2: MY APPS / REPO MANAGER ====================
-  Widget _buildMyAppsTab(
-    BuildContext context,
-    List<StoreAppEntry> apps,
-    StorePalette p,
-    StoreStrings strings, {
-    bool isWide = false,
-  }) {
-    final settings = ref.watch(storeSettingsProvider);
-    final downloads = ref.watch(downloadsProvider);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-      physics: const BouncingScrollPhysics(),
-      children: [
-        Text(
-          strings.tabMyApps,
-          style: Theme.of(context).textTheme.displayLarge,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: NeoBtn(
-                label: strings.addApp,
-                icon: Icons.add_rounded,
-                color: p.yellow,
-                textColor: p.yellowInk,
-                height: 44,
-                onTap: () => _showAddRepoDialog(context, p, strings),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: NeoBtn(
-                label: _scanning ? '...' : strings.autoScan,
-                icon: Icons.radar_rounded,
-                color: p.accent,
-                textColor: p.accentInk,
-                height: 44,
-                onTap: _scanning
-                    ? null
-                    : () async {
-                        setState(() => _scanning = true);
-                        try {
-                          final added = await ref
-                              .read(storeAppsProvider.notifier)
-                              .autoScanOwner(settings.githubOwner);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                added > 0
-                                    ? 'Found & added $added new APK repo(s)!'
-                                    : 'No new APK repos found under ${settings.githubOwner}',
-                              ),
-                            ),
-                          );
-                        } catch (e) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('$e')),
-                          );
-                        } finally {
-                          if (mounted) setState(() => _scanning = false);
-                        }
-                      },
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        for (final app in apps) ...[
-          GestureDetector(
-            onLongPress: () => _confirmRemove(context, app, p, strings),
-            child: _AppRowCard(
-              app: app,
-              dl: downloads[app.id],
-              strings: strings,
-              showVersionDiff: true,
-              onOpenDetail: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AppDetailScreen(appId: app.id),
-                ),
-              ),
-              onAction: () => triggerAppAction(
-                context: context,
-                ref: ref,
-                app: app,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-      ],
-    );
-  }
-
-  // ==================== TAB 3: SETTINGS ====================
-  Widget _buildSettingsTab(
+  Future<void> _openAccountMenu(
     BuildContext context,
     StorePalette p,
     StoreStrings strings,
-  ) {
-    final settings = ref.watch(storeSettingsProvider);
-    final ownerCtrl = TextEditingController(text: settings.githubOwner);
-    final regCtrl = TextEditingController(text: settings.registryUrl);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-      physics: const BouncingScrollPhysics(),
-      children: [
-        Text(
-          strings.tabSettings,
-          style: Theme.of(context).textTheme.displayLarge,
-        ),
-        const SizedBox(height: 14),
-        NeoCard(
-          child: Row(
-            children: [
-              Icon(Icons.dark_mode_rounded, color: p.accent),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  strings.darkTheme,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              Switch(
-                value: settings.darkMode,
-                onChanged: (v) =>
-                    ref.read(storeSettingsProvider.notifier).setDarkMode(v),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        NeoCard(
-          child: Row(
-            children: [
-              for (final lang in StoreLang.values) ...[
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: NeoBtn(
-                      label: lang.label,
-                      height: 40,
-                      color: settings.language == lang ? p.accent : p.surfaceAlt,
-                      textColor:
-                          settings.language == lang ? p.accentInk : p.ink,
-                      onTap: () => ref
-                          .read(storeSettingsProvider.notifier)
-                          .setLanguage(lang),
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Consumer(
+        builder: (ctx, ref, _) {
+          final settings = ref.watch(storeSettingsProvider);
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: p.divider,
+                      borderRadius: BorderRadius.circular(99),
                     ),
                   ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        NeoCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                strings.githubOwner,
-                style: Theme.of(context).textTheme.titleMedium,
+                  Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/store_icon.jpg',
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.appTitle,
+                              style: Theme.of(ctx).textTheme.titleLarge,
+                            ),
+                            Text(
+                              settings.githubOwner,
+                              style: Theme.of(ctx).textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Divider(color: p.divider),
+                  ListTile(
+                    leading: Icon(Icons.refresh_rounded, color: p.accent),
+                    title: Text(strings.checkUpdates),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      ref.read(storeAppsProvider.notifier).refreshAll();
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.add_circle_outline_rounded, color: p.ink),
+                    title: Text(strings.addApp),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _showAddRepoDialog(context, p, strings);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.radar_rounded, color: p.ink),
+                    title: Text(strings.autoScan),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      try {
+                        final added = await ref
+                            .read(storeAppsProvider.notifier)
+                            .autoScanOwner(settings.githubOwner);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              added > 0
+                                  ? 'Added $added new app(s)!'
+                                  : 'All public APK repos already synced.',
+                            ),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text('$e')));
+                      }
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.android_rounded, color: p.accent),
+                    title: Text(strings.getStoreApk),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      ref.read(installerServiceProvider).openExternalUrl(
+                            'https://github.com/Lounes-213/lounes-store/releases/latest',
+                          );
+                    },
+                  ),
+                  SwitchListTile(
+                    secondary: Icon(Icons.dark_mode_outlined, color: p.ink),
+                    title: Text(strings.darkMode),
+                    value: settings.darkMode,
+                    onChanged: (v) =>
+                        ref.read(storeSettingsProvider.notifier).setDarkMode(v),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 6),
+                    child: Row(
+                      children: [
+                        Text(
+                          strings.language,
+                          style: Theme.of(ctx).textTheme.titleMedium,
+                        ),
+                        const Spacer(),
+                        for (final lang in StoreLang.values)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 6),
+                            child: ChoiceChip(
+                              label: Text(lang.label),
+                              selected: settings.language == lang,
+                              selectedColor: p.accentSoft,
+                              onSelected: (_) => ref
+                                  .read(storeSettingsProvider.notifier)
+                                  .setLanguage(lang),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  ListTile(
+                    leading:
+                        Icon(Icons.cleaning_services_outlined, color: p.danger),
+                    title: Text(
+                      strings.clearCache,
+                      style: TextStyle(color: p.danger),
+                    ),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await ref.read(installerServiceProvider).clearApkCache();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(strings.cacheCleared)),
+                      );
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: ownerCtrl,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                onSubmitted: (v) => ref
-                    .read(storeSettingsProvider.notifier)
-                    .setGithubOwner(v),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                strings.remoteRegistry,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: regCtrl,
-                decoration: const InputDecoration(
-                  hintText: 'https://raw.githubusercontent.com/.../apps.json',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 10),
-              NeoBtn(
-                label: strings.syncFromRegistry,
-                icon: Icons.cloud_sync_rounded,
-                height: 42,
-                color: p.green,
-                textColor: p.greenInk,
-                onTap: () async {
-                  await ref
-                      .read(storeSettingsProvider.notifier)
-                      .setGithubOwner(ownerCtrl.text);
-                  await ref
-                      .read(storeSettingsProvider.notifier)
-                      .setRegistryUrl(regCtrl.text);
-                  if (regCtrl.text.trim().isEmpty) return;
-                  try {
-                    final added = await ref
-                        .read(storeAppsProvider.notifier)
-                        .syncRemoteRegistry(regCtrl.text);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Synced registry (+$added apps)')),
-                    );
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('$e')),
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        NeoBtn(
-          label: strings.clearCache,
-          icon: Icons.cleaning_services_rounded,
-          color: p.danger,
-          textColor: Colors.white,
-          height: 46,
-          onTap: () async {
-            await ref.read(installerServiceProvider).clearApkCache();
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(strings.cacheCleared)),
-            );
-          },
-        ),
-      ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -787,11 +713,8 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: p.border, width: 2),
-        ),
-        title: Text(strings.addAppDialogTitle),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(strings.addAppTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -802,16 +725,16 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
                 hintText: 'Lounes-213/my-app-releases',
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Display name'),
+              decoration: const InputDecoration(labelText: 'App name'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             TextField(
               controller: pkgCtrl,
               decoration: const InputDecoration(
-                labelText: 'Android package (for live update check)',
+                labelText: 'Package ID (for live updates)',
                 hintText: 'com.lounes.myapp',
               ),
             ),
@@ -822,8 +745,8 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(strings.cancel),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
+          FilledButton(
+            style: FilledButton.styleFrom(
               backgroundColor: p.accent,
               foregroundColor: p.accentInk,
             ),
@@ -837,9 +760,8 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
                 if (ctx.mounted) Navigator.pop(ctx);
               } catch (e) {
                 if (!ctx.mounted) return;
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(content: Text('$e')),
-                );
+                ScaffoldMessenger.of(ctx)
+                    .showSnackBar(SnackBar(content: Text('$e')));
               }
             },
             child: Text(strings.save),
@@ -848,316 +770,220 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
       ),
     );
   }
-
-  Future<void> _confirmRemove(
-    BuildContext context,
-    StoreAppEntry app,
-    StorePalette p,
-    StoreStrings strings,
-  ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: p.surface,
-        title: Text('${strings.remove} ${app.name}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(strings.cancel),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: p.danger,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(strings.remove),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) {
-      await ref.read(storeAppsProvider.notifier).removeApp(app.id);
-    }
-  }
 }
 
-class _AppRowCard extends StatelessWidget {
-  const _AppRowCard({
+class _PlayFeatureCard extends StatelessWidget {
+  const _PlayFeatureCard({
     required this.app,
     required this.dl,
     required this.strings,
-    required this.onOpenDetail,
+    required this.onTap,
     required this.onAction,
-    this.showVersionDiff = false,
   });
 
   final StoreAppEntry app;
   final DownloadTaskState? dl;
   final StoreStrings strings;
-  final VoidCallback onOpenDetail;
+  final VoidCallback onTap;
   final VoidCallback onAction;
-  final bool showVersionDiff;
 
   @override
   Widget build(BuildContext context) {
-    final p = StorePalette.of(context);
     final latest = app.latestRelease;
-    final btnLabel = dl != null && dl!.status == 'downloading'
+    final hasApk = latest?.hasApk ?? false;
+    final label = dl != null && dl!.status == 'downloading'
         ? '${(dl!.progress * 100).round()}%'
         : app.hasUpdate
             ? strings.update
             : app.isInstalled
                 ? strings.open
-                : strings.install;
-    final btnColor = app.hasUpdate
-        ? p.green
-        : (app.isInstalled ? p.surfaceAlt : p.accent);
-    final btnInk = app.hasUpdate
-        ? p.greenInk
-        : (app.isInstalled ? p.ink : p.accentInk);
+                : (hasApk ? strings.install : strings.comingSoon);
 
     return GestureDetector(
-      onTap: onOpenDetail,
-      child: NeoCard(
-        padding: const EdgeInsets.all(12),
+      onTap: onTap,
+      child: SizedBox(
+        width: 268,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 142,
+                width: 268,
+                child: app.localBannerAsset != null
+                    ? Image.asset(app.localBannerAsset!, fit: BoxFit.cover)
+                    : Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF1D4ED8), Color(0xFF01875F)],
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: PlayAppIcon(
+                          name: app.name,
+                          localAsset: app.localIconAsset,
+                          size: 62,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                PlayAppIcon(
+                  name: app.name,
+                  localAsset: app.localIconAsset,
+                  remoteUrl: app.remoteIconUrl,
+                  accentHex: app.accentHex,
+                  size: 46,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        app.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      Text(
+                        '${app.category} · ${latest?.tagName ?? strings.comingSoon}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                PlayButton(
+                  label: label,
+                  height: 32,
+                  horizontalPadding: 14,
+                  isPrimary: hasApk && (!app.isInstalled || app.hasUpdate),
+                  progress: dl != null && dl!.status == 'downloading'
+                      ? dl!.progress
+                      : null,
+                  onTap: (!hasApk && !app.isInstalled) ||
+                          (dl != null && dl!.status == 'downloading')
+                      ? null
+                      : onAction,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayAppRow extends StatelessWidget {
+  const _PlayAppRow({
+    required this.app,
+    required this.dl,
+    required this.strings,
+    required this.onTap,
+    required this.onAction,
+  });
+
+  final StoreAppEntry app;
+  final DownloadTaskState? dl;
+  final StoreStrings strings;
+  final VoidCallback onTap;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = StorePalette.of(context);
+    final latest = app.latestRelease;
+    final hasApk = latest?.hasApk ?? false;
+    final label = dl != null && dl!.status == 'downloading'
+        ? '${(dl!.progress * 100).round()}%'
+        : app.hasUpdate
+            ? strings.update
+            : app.isInstalled
+                ? strings.open
+                : (hasApk ? strings.install : strings.comingSoon);
+
+    final subParts = <String>[
+      app.category,
+      if (latest != null) latest.tagName,
+      if (latest != null && latest.apkSize > 0)
+        VersionCompare.formatBytes(latest.apkSize),
+    ];
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            AppIconBox(
+            PlayAppIcon(
               name: app.name,
               localAsset: app.localIconAsset,
               remoteUrl: app.remoteIconUrl,
               accentHex: app.accentHex,
-              size: 56,
+              size: 58,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     app.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    showVersionDiff && app.isInstalled && latest != null
-                        ? 'v${VersionCompare.normalize(app.installedVersion!)} → ${latest.tagName}'
-                        : '${latest?.tagName ?? (app.isChecking ? "…" : "NO RELEASE")} · ${VersionCompare.formatBytes(latest?.apkSize ?? 0)}',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: app.hasUpdate ? p.green : p.inkMuted,
-                          fontWeight:
-                              app.hasUpdate ? FontWeight.w900 : FontWeight.w600,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
                         ),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 5,
-                    children: [
-                      NeoTag(
-                        label: app.category,
-                        color: p.yellow,
-                        textColor: p.yellowInk,
-                        fontSize: 8.5,
-                      ),
-                      if (app.hasUpdate)
-                        NeoTag(
-                          label: strings.updateAvailable,
-                          color: p.green,
-                          textColor: p.greenInk,
-                          fontSize: 8.5,
-                        )
-                      else if (app.isInstalled)
-                        NeoTag(
-                          label: strings.installedBadge,
-                          color: p.surfaceAlt,
-                          textColor: p.ink,
-                          fontSize: 8.5,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 102,
-              child: NeoBtn(
-                label: btnLabel,
-                height: 38,
-                color: btnColor,
-                textColor: btnInk,
-                progress:
-                    dl != null && dl!.status == 'downloading' ? dl!.progress : null,
-                onTap:
-                    dl != null && dl!.status == 'downloading' ? null : onAction,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarNavTile extends StatelessWidget {
-  const _SidebarNavTile({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.badgeCount = 0,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final int badgeCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = StorePalette.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: selected ? p.accent : p.surfaceAlt,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: p.border, width: 1.8),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: p.shadow,
-                    offset: const Offset(2.5, 2.5),
-                    blurRadius: 0,
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 19, color: selected ? p.accentInk : p.ink),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: selected ? p.accentInk : p.ink,
-                    ),
-              ),
-            ),
-            if (badgeCount > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: p.green,
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: p.border, width: 1.2),
-                ),
-                child: Text(
-                  '$badgeCount',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    color: p.greenInk,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NavTile extends StatelessWidget {
-  const _NavTile({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.badgeCount = 0,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final int badgeCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = StorePalette.of(context);
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? p.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: selected ? Border.all(color: p.border, width: 1.6) : null,
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 19,
-                    color: selected ? p.accentInk : p.ink,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    label,
+                    subParts.join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: selected ? p.accentInk : p.inkMuted,
-                          fontSize: 9.5,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 12.5,
                         ),
                   ),
+                  if (app.hasUpdate) ...[
+                    const SizedBox(height: 4),
+                    PlayPillTag(
+                      label:
+                          'v${VersionCompare.normalize(app.installedVersion!)} → ${latest?.tagName ?? ""}',
+                      color: p.accentSoft,
+                      textColor: p.accent,
+                    ),
+                  ],
                 ],
               ),
-              if (badgeCount > 0)
-                Positioned(
-                  top: -3,
-                  right: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: p.green,
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: p.border, width: 1.2),
-                    ),
-                    child: Text(
-                      '$badgeCount',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        color: p.greenInk,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 10),
+            PlayButton(
+              label: label,
+              height: 36,
+              horizontalPadding: 16,
+              isPrimary: hasApk && (!app.isInstalled || app.hasUpdate),
+              progress:
+                  dl != null && dl!.status == 'downloading' ? dl!.progress : null,
+              onTap: (!hasApk && !app.isInstalled) ||
+                      (dl != null && dl!.status == 'downloading')
+                  ? null
+                  : onAction,
+            ),
+          ],
         ),
       ),
     );

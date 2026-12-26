@@ -15,7 +15,8 @@ void main() {
     expect(VersionCompare.formatBytes(27921326), '26.6 MB');
   });
 
-  testWidgets('Lounes Store boots cleanly with GYMY pre-loaded', (tester) async {
+  testWidgets('Lns .dev Store renders Google Play layout with GYMY and E.LIB',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
@@ -27,11 +28,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('LOUNES STORE'), findsOneWidget);
+    expect(find.text('Lns .dev Store'), findsOneWidget);
     expect(find.text('GYMY'), findsWidgets);
-    expect(find.text('STORE'), findsOneWidget);
-    expect(find.text('UPDATES'), findsOneWidget);
-    expect(find.text('MY APPS'), findsOneWidget);
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.text('E.LIB'), findsWidgets);
+    expect(find.text('For you'), findsOneWidget);
   });
 }

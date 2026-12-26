@@ -33,9 +33,22 @@ final List<StoreAppEntry> kSeedApps = [
     packageName: 'com.gymy.app.gymy',
     category: 'FITNESS',
     description:
-        'Multilingual Neo-Brutalist fitness studio with 1,250+ illustrated & real-photo exercises, 8 seasonal themes, custom workout plans, and .gym sharing.',
+        'Multilingual fitness studio with 1,250+ illustrated & real-photo exercises, 8 seasonal themes, custom workout plans, and lightweight .gym sharing.',
     localIconAsset: 'assets/images/gymy_icon.jpg',
+    localBannerAsset: 'assets/images/gymy_banner.jpg',
     accentHex: '#2553F5',
+  ),
+  const StoreAppEntry(
+    id: 'Lounes-213/elib-releases',
+    name: 'E.LIB',
+    owner: 'Lounes-213',
+    repo: 'elib-releases',
+    packageName: 'com.bulbul.bulbul',
+    category: 'BOOKS',
+    description:
+        'Open World Library — fast offline-ready digital ebook reader with Arabic, French, and English classics, progress tracking, and seasonal themes.',
+    localIconAsset: 'assets/images/elib_icon.jpg',
+    accentHex: '#1D4ED8',
   ),
 ];
 
@@ -120,7 +133,7 @@ class StoreAppsNotifier extends Notifier<List<StoreAppEntry>> {
   List<StoreAppEntry> build() {
     final prefs = ref.watch(storePrefsProvider);
     final raw = prefs.getString(_kAppsKey);
-    List<StoreAppEntry> initial = kSeedApps;
+    List<StoreAppEntry> initial = [...kSeedApps];
     if (raw != null && raw.isNotEmpty) {
       try {
         final decoded = jsonDecode(raw) as List<dynamic>;
@@ -128,7 +141,20 @@ class StoreAppsNotifier extends Notifier<List<StoreAppEntry>> {
             .whereType<Map<String, dynamic>>()
             .map(StoreAppEntry.fromConfigJson)
             .toList();
-        if (parsed.isNotEmpty) initial = parsed;
+        if (parsed.isNotEmpty) {
+          initial = parsed;
+          // Ensure newly added seed apps (e.g. E.LIB) always appear seamlessly
+          for (final seed in kSeedApps) {
+            if (!initial.any((a) => a.id.toLowerCase() == seed.id.toLowerCase())) {
+              initial.add(seed);
+            } else {
+              final i = initial.indexWhere((a) => a.id.toLowerCase() == seed.id.toLowerCase());
+              if (initial[i].localBannerAsset == null && seed.localBannerAsset != null) {
+                initial[i] = initial[i].copyWith(localBannerAsset: seed.localBannerAsset);
+              }
+            }
+          }
+        }
       } catch (_) {}
     }
     Future.microtask(refreshAll);
