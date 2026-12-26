@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,29 @@ class StoreHomeScreen extends ConsumerStatefulWidget {
 class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
   String _query = '';
   String _category = 'ALL';
+  bool _handledDeepLink = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_handledDeepLink || !mounted) return;
+        final param =
+            Uri.base.queryParameters['app']?.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+        if (param == null || param.isEmpty) return;
+        final apps = ref.read(storeAppsProvider);
+        for (final app in apps) {
+          final slug = app.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+          if (slug == param) {
+            _handledDeepLink = true;
+            _openDetail(context, app);
+            break;
+          }
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

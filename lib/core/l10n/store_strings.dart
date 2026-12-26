@@ -64,7 +64,7 @@ class StoreStrings {
   String get cacheCleared => _p('APK cache cleared', 'Cache APK vidé', 'تم مسح ملفات APK المؤقتة');
   String get darkMode => _p('Dark theme', 'Thème sombre', 'المظهر الداكن');
   String get language => _p('Language', 'Langue', 'اللغة');
-  String get shareLink => _p('Copy APK link', 'Copier le lien APK', 'نسخ رابط APK');
+  String get shareLink => _p('Link copied', 'Lien copié', 'تم نسخ الرابط');
   String get remove => _p('Remove', 'Retirer', 'إزالة');
   String get cancel => _p('Cancel', 'Annuler', 'إلغاء');
   String get save => _p('Save', 'Enregistrer', 'حفظ');

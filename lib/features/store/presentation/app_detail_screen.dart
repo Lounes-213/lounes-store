@@ -8,8 +8,16 @@ import '../../../core/widgets/neo_widgets.dart';
 import '../domain/store_app.dart';
 import 'store_providers.dart';
 
-const String kDirectStoreApkUrl =
-    'https://github.com/Lounes-213/lounes-store/releases/download/v1.1.0/Lns-dev-Store-v1.1.0.apk';
+const String kStoreBaseUrl = 'https://lns-dev-store.vercel.app';
+const String kDirectStoreApkUrl = '$kStoreBaseUrl/api/dl/store';
+
+String storeShareUrlFor(StoreAppEntry app) {
+  final slug = app.name
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '')
+      .trim();
+  return slug.isEmpty ? kStoreBaseUrl : '$kStoreBaseUrl/?app=$slug';
+}
 
 Future<void> triggerAppAction({
   required BuildContext context,
@@ -159,10 +167,8 @@ Future<void> triggerAppAction({
       await installer.installCachedApk(fileName);
     }
   } else if (context.mounted) {
-    await Clipboard.setData(ClipboardData(text: release.apkUrl!));
-    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Download failed')),
+      const SnackBar(content: Text('Download failed — please try again')),
     );
   }
 }
@@ -199,18 +205,18 @@ class AppDetailScreen extends ConsumerWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         actions: [
-          if (!kIsWeb && latest?.apkUrl != null)
-            IconButton(
-              icon: const Icon(Icons.share_outlined),
-              tooltip: strings.shareLink,
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: latest!.apkUrl!));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(strings.shareLink)),
-                );
-              },
-            ),
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            tooltip: strings.shareLink,
+            onPressed: () async {
+              final url = storeShareUrlFor(app);
+              await Clipboard.setData(ClipboardData(text: url));
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('${strings.shareLink}: $url')),
+              );
+            },
+          ),
         ],
       ),
       body: SafeArea(
