@@ -12,7 +12,12 @@ Future<bool> openUrlOnWeb(String url) async {
     final anchor =
         _document.callMethod<JSObject>('createElement'.toJS, 'a'.toJS);
     anchor.setProperty('href'.toJS, url.toJS);
-    anchor.setProperty('target'.toJS, '_blank'.toJS);
+    final fileName = Uri.tryParse(url)?.pathSegments.lastOrNull;
+    if (fileName != null && fileName.toLowerCase().endsWith('.apk')) {
+      anchor.setProperty('download'.toJS, fileName.toJS);
+    } else {
+      anchor.setProperty('target'.toJS, '_blank'.toJS);
+    }
     anchor.setProperty('rel'.toJS, 'noopener noreferrer'.toJS);
     anchor.callMethod<JSAny?>('click'.toJS);
     return true;

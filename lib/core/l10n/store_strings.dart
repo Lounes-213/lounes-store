@@ -94,4 +94,20 @@ class StoreStrings {
         'إضافة مستودع GitHub',
       );
   String get noResults => _p('No apps match your search', 'Aucune application trouvée', 'لا توجد تطبيقات مطابقة');
+  String get installViaStoreTitle => _p(
+        'Get Lns .dev Store',
+        'Installer via Lns .dev Store',
+        'التحميل عبر Lns .dev Store',
+      );
+  String installViaStoreBody(String appName) => _p(
+        'To install $appName and receive automatic updates, install Lns .dev Store. Your download is starting automatically…',
+        'Pour installer $appName et recevoir les mises à jour automatiques, installe Lns .dev Store. Le téléchargement démarre automatiquement…',
+        'لتثبيت $appName والحصول على التحديثات التلقائية، ثبّت متجر Lns .dev Store. بدأ التحميل تلقائياً…',
+      );
+  String get downloadNowBtn => _p(
+        'Download again',
+        'Télécharger à nouveau',
+        'إعادة التحميل',
+      );
+  String get okBtn => _p('OK', 'OK', 'حسناً');
 }

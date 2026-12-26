@@ -321,7 +321,7 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
                                         onTap: () => ref
                                             .read(installerServiceProvider)
                                             .openExternalUrl(
-                                              'https://github.com/Lounes-213/lounes-store/releases/latest',
+                                              kDirectStoreApkUrl,
                                             ),
                                       ),
                                     ],
@@ -533,240 +533,136 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
 
   Future<void> _openAccountMenu(
     BuildContext context,
-    StorePalette p,
-    StoreStrings strings,
+    StorePalette initialPalette,
+    StoreStrings initialStrings,
   ) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (ctx) => Consumer(
         builder: (ctx, ref, _) {
+          // Watch settings INSIDE the sheet so theme & language update LIVE in real time!
           final settings = ref.watch(storeSettingsProvider);
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: p.divider,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                  Row(
+          final strings = ref.watch(storeStringsProvider);
+          final p = settings.darkMode ? StorePalette.dark : StorePalette.light;
+          return Directionality(
+            textDirection: settings.language.direction,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          'assets/images/store_icon.jpg',
-                          width: 44,
-                          height: 44,
-                          fit: BoxFit.cover,
+                      Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: p.divider,
+                          borderRadius: BorderRadius.circular(99),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                      Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset(
+                              'assets/images/store_icon.jpg',
+                              width: 44,
+                              height: 44,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
                               strings.appTitle,
-                              style: Theme.of(ctx).textTheme.titleLarge,
+                              style: Theme.of(ctx)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(color: p.ink),
                             ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Divider(color: p.divider),
+                      SwitchListTile(
+                        secondary:
+                            Icon(Icons.dark_mode_outlined, color: p.ink),
+                        title: Text(
+                          strings.darkMode,
+                          style: TextStyle(color: p.ink),
+                        ),
+                        value: settings.darkMode,
+                        activeThumbColor: p.accent,
+                        onChanged: (v) => ref
+                            .read(storeSettingsProvider.notifier)
+                            .setDarkMode(v),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.language_rounded,
+                                color: p.ink, size: 22),
+                            const SizedBox(width: 14),
                             Text(
-                              settings.githubOwner,
-                              style: Theme.of(ctx).textTheme.bodyMedium,
+                              strings.language,
+                              style: Theme.of(ctx)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(color: p.ink),
                             ),
+                            const Spacer(),
+                            for (final lang in StoreLang.values)
+                              Padding(
+                                padding:
+                                    const EdgeInsetsDirectional.only(start: 6),
+                                child: ChoiceChip(
+                                  label: Text(
+                                    lang.label,
+                                    style: TextStyle(
+                                      color: settings.language == lang
+                                          ? p.accent
+                                          : p.ink,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  selected: settings.language == lang,
+                                  backgroundColor: p.surfaceAlt,
+                                  selectedColor: p.accentSoft,
+                                  side: BorderSide(
+                                    color: settings.language == lang
+                                        ? p.accent
+                                        : p.divider,
+                                  ),
+                                  onSelected: (_) => ref
+                                      .read(storeSettingsProvider.notifier)
+                                      .setLanguage(lang),
+                                ),
+                              ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Divider(color: p.divider),
-                  ListTile(
-                    leading: Icon(Icons.refresh_rounded, color: p.accent),
-                    title: Text(strings.checkUpdates),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      ref.read(storeAppsProvider.notifier).refreshAll();
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.add_circle_outline_rounded, color: p.ink),
-                    title: Text(strings.addApp),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _showAddRepoDialog(context, p, strings);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.radar_rounded, color: p.ink),
-                    title: Text(strings.autoScan),
-                    onTap: () async {
-                      Navigator.pop(ctx);
-                      try {
-                        final added = await ref
-                            .read(storeAppsProvider.notifier)
-                            .autoScanOwner(settings.githubOwner);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              added > 0
-                                  ? 'Added $added new app(s)!'
-                                  : 'All public APK repos already synced.',
-                            ),
-                          ),
-                        );
-                      } catch (e) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text('$e')));
-                      }
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.android_rounded, color: p.accent),
-                    title: Text(strings.getStoreApk),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      ref.read(installerServiceProvider).openExternalUrl(
-                            'https://github.com/Lounes-213/lounes-store/releases/latest',
-                          );
-                    },
-                  ),
-                  SwitchListTile(
-                    secondary: Icon(Icons.dark_mode_outlined, color: p.ink),
-                    title: Text(strings.darkMode),
-                    value: settings.darkMode,
-                    onChanged: (v) =>
-                        ref.read(storeSettingsProvider.notifier).setDarkMode(v),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 6),
-                    child: Row(
-                      children: [
-                        Text(
-                          strings.language,
-                          style: Theme.of(ctx).textTheme.titleMedium,
-                        ),
-                        const Spacer(),
-                        for (final lang in StoreLang.values)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(start: 6),
-                            child: ChoiceChip(
-                              label: Text(lang.label),
-                              selected: settings.language == lang,
-                              selectedColor: p.accentSoft,
-                              onSelected: (_) => ref
-                                  .read(storeSettingsProvider.notifier)
-                                  .setLanguage(lang),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  ListTile(
-                    leading:
-                        Icon(Icons.cleaning_services_outlined, color: p.danger),
-                    title: Text(
-                      strings.clearCache,
-                      style: TextStyle(color: p.danger),
-                    ),
-                    onTap: () async {
-                      Navigator.pop(ctx);
-                      await ref.read(installerServiceProvider).clearApkCache();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(strings.cacheCleared)),
-                      );
-                    },
-                  ),
-                ],
+                ),
               ),
             ),
           );
         },
-      ),
-    );
-  }
-
-  Future<void> _showAddRepoDialog(
-    BuildContext context,
-    StorePalette p,
-    StoreStrings strings,
-  ) async {
-    final repoCtrl = TextEditingController(text: 'Lounes-213/');
-    final nameCtrl = TextEditingController();
-    final pkgCtrl = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: p.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(strings.addAppTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: repoCtrl,
-              decoration: const InputDecoration(
-                labelText: 'GitHub owner/repo',
-                hintText: 'Lounes-213/my-app-releases',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'App name'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: pkgCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Package ID (for live updates)',
-                hintText: 'com.lounes.myapp',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: p.accent,
-              foregroundColor: p.accentInk,
-            ),
-            onPressed: () async {
-              try {
-                await ref.read(storeAppsProvider.notifier).addApp(
-                      ownerRepo: repoCtrl.text,
-                      name: nameCtrl.text,
-                      packageName: pkgCtrl.text,
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
-              } catch (e) {
-                if (!ctx.mounted) return;
-                ScaffoldMessenger.of(ctx)
-                    .showSnackBar(SnackBar(content: Text('$e')));
-              }
-            },
-            child: Text(strings.save),
-          ),
-        ],
       ),
     );
   }

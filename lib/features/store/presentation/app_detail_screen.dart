@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,9 @@ import '../../../core/widgets/neo_widgets.dart';
 import '../domain/store_app.dart';
 import 'store_providers.dart';
 
+const String kDirectStoreApkUrl =
+    'https://github.com/Lounes-213/lounes-store/releases/download/v1.1.0/Lns-dev-Store-v1.1.0.apk';
+
 Future<void> triggerAppAction({
   required BuildContext context,
   required WidgetRef ref,
@@ -15,6 +19,57 @@ Future<void> triggerAppAction({
   final strings = ref.read(storeStringsProvider);
   final installer = ref.read(installerServiceProvider);
   final release = app.latestRelease;
+
+  // On WEB: prompt users to install Lns .dev Store & auto-start the direct Store APK download
+  // (never sending visitors to navigate GitHub manually!)
+  if (kIsWeb) {
+    final p = StorePalette.of(context);
+    // Start direct download automatically in the background
+    installer.openExternalUrl(kDirectStoreApkUrl);
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        icon: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.asset(
+            'assets/images/store_icon.jpg',
+            width: 56,
+            height: 56,
+            fit: BoxFit.cover,
+          ),
+        ),
+        title: Text(
+          strings.installViaStoreTitle,
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          strings.installViaStoreBody(app.name),
+          textAlign: TextAlign.center,
+          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(height: 1.45),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(strings.okBtn),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: p.accent,
+              foregroundColor: p.accentInk,
+            ),
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: Text(strings.downloadNowBtn),
+            onPressed: () => installer.openExternalUrl(kDirectStoreApkUrl),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
 
   if (app.isInstalled && !app.hasUpdate) {
     final opened = await installer.openApp(app.packageName);
@@ -117,7 +172,7 @@ class AppDetailScreen extends ConsumerWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         actions: [
-          if (latest?.apkUrl != null)
+          if (!kIsWeb && latest?.apkUrl != null)
             IconButton(
               icon: const Icon(Icons.share_outlined),
               tooltip: strings.shareLink,
