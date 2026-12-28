@@ -2,6 +2,7 @@ const REPO_MAP = {
   store: 'Lounes-213/lounes-store',
   gymy: 'Lounes-213/gymy-releases',
   elib: 'Lounes-213/elib-releases',
+  qr: 'Lounes-213/qr2027',
 };
 
 export default async function handler(req, res) {
@@ -37,7 +38,6 @@ export default async function handler(req, res) {
       return;
     }
 
-    // 302 redirect avoids Vercel's 4.5MB serverless body limit and streams full APK at CDN speed
     res.setHeader('Cache-Control', 'public, max-age=120');
     res.redirect(302, apk.browser_download_url);
   } catch {

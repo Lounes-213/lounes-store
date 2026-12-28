@@ -1,0 +1,5 @@
+{
+  "name": "lns-dev-store",
+  "private": true,
+  "type": "module"
+}
