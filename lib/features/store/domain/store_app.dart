@@ -38,6 +38,7 @@ class StoreAppEntry {
     this.localIconAsset,
     this.localBannerAsset,
     this.remoteIconUrl,
+    this.webUrl,
     this.accentHex = '#01875F',
     this.installedVersion,
     this.isLatestApkDownloaded = false,
@@ -56,6 +57,7 @@ class StoreAppEntry {
   final String? localIconAsset;
   final String? localBannerAsset;
   final String? remoteIconUrl;
+  final String? webUrl;
   final String accentHex;
   final String? installedVersion;
   final bool isLatestApkDownloaded;
@@ -92,6 +94,7 @@ class StoreAppEntry {
     String? localIconAsset,
     String? localBannerAsset,
     String? remoteIconUrl,
+    String? webUrl,
     String? accentHex,
     String? installedVersion,
     bool clearInstalled = false,
@@ -112,6 +115,7 @@ class StoreAppEntry {
       localIconAsset: localIconAsset ?? this.localIconAsset,
       localBannerAsset: localBannerAsset ?? this.localBannerAsset,
       remoteIconUrl: remoteIconUrl ?? this.remoteIconUrl,
+      webUrl: webUrl ?? this.webUrl,
       accentHex: accentHex ?? this.accentHex,
       installedVersion:
           clearInstalled ? null : (installedVersion ?? this.installedVersion),
@@ -134,6 +138,7 @@ class StoreAppEntry {
         if (localIconAsset != null) 'localIconAsset': localIconAsset,
         if (localBannerAsset != null) 'localBannerAsset': localBannerAsset,
         if (remoteIconUrl != null) 'remoteIconUrl': remoteIconUrl,
+        if (webUrl != null) 'webUrl': webUrl,
         'accentHex': accentHex,
       };
 
@@ -151,6 +156,7 @@ class StoreAppEntry {
       localIconAsset: json['localIconAsset']?.toString(),
       localBannerAsset: json['localBannerAsset']?.toString(),
       remoteIconUrl: json['remoteIconUrl']?.toString(),
+      webUrl: json['webUrl']?.toString(),
       accentHex: (json['accentHex'] ?? '#2553F5').toString(),
     );
   }

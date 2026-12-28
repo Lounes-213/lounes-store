@@ -51,6 +51,20 @@ final List<StoreAppEntry> kSeedApps = [
     localBannerAsset: 'assets/images/elib_banner.jpg',
     accentHex: '#1D4ED8',
   ),
+  const StoreAppEntry(
+    id: 'Lounes-213/qr2027',
+    name: 'QR Studio',
+    owner: 'Lounes-213',
+    repo: 'qr2027',
+    packageName: 'com.qr.studio.qr_app',
+    category: 'APPS',
+    description:
+        'Free, 100% offline Neo-Brutalist QR Code Generator & Touch Canvas Studio. 14 dot shapes (incl. Star & Heart), 8 frames, 12 studio background images, 15 offline fonts (incl. Arabic), EN/AR/FR, dark mode, and PNG/SVG/PDF/JPG export.',
+    localIconAsset: 'assets/images/qr_studio_icon.png',
+    localBannerAsset: 'assets/images/qr_studio_banner.png',
+    webUrl: 'https://qr2027.vercel.app',
+    accentHex: '#FFE135',
+  ),
 ];
 
 class StoreSettingsState {
@@ -152,6 +166,9 @@ class StoreAppsNotifier extends Notifier<List<StoreAppEntry>> {
               final i = initial.indexWhere((a) => a.id.toLowerCase() == seed.id.toLowerCase());
               if (initial[i].localBannerAsset == null && seed.localBannerAsset != null) {
                 initial[i] = initial[i].copyWith(localBannerAsset: seed.localBannerAsset);
+              }
+              if (initial[i].webUrl == null && seed.webUrl != null) {
+                initial[i] = initial[i].copyWith(webUrl: seed.webUrl);
               }
             }
           }

@@ -54,6 +54,7 @@ class StoreStrings {
   String get install => _p('Install', 'Installer', 'تثبيت');
   String get update => _p('Update', 'Mettre à jour', 'تحديث');
   String get open => _p('Open', 'Ouvrir', 'فتح');
+  String get openWebApp => _p('Open web app', 'Ouvrir l’appli web', 'فتح تطبيق الويب');
   String get comingSoon => _p('Soon', 'Bientôt', 'قريباً');
   String get downloading => _p('Downloading', 'Téléchargement', 'جارٍ التحميل');
   String get checkUpdates => _p('Check for updates', 'Rechercher des MAJ', 'التحقق من التحديثات');

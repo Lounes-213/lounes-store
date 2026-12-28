@@ -320,6 +320,25 @@ class AppDetailScreen extends ConsumerWidget {
                             app: app,
                           ),
                 ),
+                if (app.webUrl != null && app.webUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: p.accent,
+                        side: BorderSide(color: p.accent, width: 1.5),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.public_rounded, size: 19),
+                      label: Text(strings.openWebApp),
+                      onPressed: () => ref
+                          .read(installerServiceProvider)
+                          .openExternalUrl(app.webUrl!),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 22),
 
                 // Feature Banner Preview
